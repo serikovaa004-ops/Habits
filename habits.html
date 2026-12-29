@@ -1784,6 +1784,29 @@
           toggleMark(button.getAttribute("data-mark-today"), keyOf(startOfToday()));
         });
 
+        var mSwipeX = null;
+        var mSwipeY = null;
+
+        viewMonth.addEventListener("touchstart", function (event) {
+          if (event.touches.length !== 1) return;
+          mSwipeX = event.touches[0].clientX;
+          mSwipeY = event.touches[0].clientY;
+        }, { passive: true });
+
+        viewMonth.addEventListener("touchend", function (event) {
+          if (mSwipeX === null) return;
+          var t = event.changedTouches[0];
+          var dx = t.clientX - mSwipeX;
+          var dy = t.clientY - mSwipeY;
+          mSwipeX = null;
+          mSwipeY = null;
+          if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+            monthOffset += dx < 0 ? 1 : -1;
+            monthDay = null;
+            renderMonth();
+          }
+        }, { passive: true });
+
         viewMonth.addEventListener("click", function (event) {
           var nav = event.target.closest("[data-month]");
           if (nav) {
