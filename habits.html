@@ -1,0 +1,1751 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+  <head><style data-hera-map-attribution>.leaflet-control-attribution .leaflet-attribution-flag,.leaflet-control-attribution a[href="https://leafletjs.com"] svg,.leaflet-control-attribution a[href="https://leafletjs.com/"] svg{display:none!important}</style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#FFF6F3">
+    <meta name="description" content="Личный трекер привычек: дни, история и статистика. Работает офлайн, данные хранятся в браузере.">
+    <title>Привычки — мой трекер</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #fff6f3;
+        --blob1: #ffe0ea;
+        --blob2: #ffeadb;
+        --surface: #ffffff;
+        --surface-2: #fff1ec;
+        --text: #4a3640;
+        --muted: #967b86;
+        --line: #f6ddd7;
+        --accent: #f47da5;
+        --accent-deep: #c2517c;
+        --accent-soft: #fde2ec;
+        --danger: #c53b5e;
+        --danger-soft: #fde7ec;
+        --shadow: 0 10px 26px rgba(206, 124, 142, 0.16), 0 2px 6px rgba(206, 124, 142, 0.1);
+        --tab-bg: rgba(255, 255, 255, 0.93);
+      }
+      [data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #231a20;
+        --blob1: #3a2431;
+        --blob2: #33252b;
+        --surface: #2e242c;
+        --surface-2: #392d36;
+        --text: #fbebf0;
+        --muted: #c1a6b0;
+        --line: #48363f;
+        --accent: #f58ab0;
+        --accent-deep: #ffc5db;
+        --accent-soft: #472c3b;
+        --danger: #ffb0c2;
+        --danger-soft: #4a2733;
+        --shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+        --tab-bg: rgba(46, 36, 44, 0.93);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, -apple-system,
+          "Helvetica Neue", Arial, sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(620px 320px at 105% -4%, var(--blob1) 0%, transparent 70%),
+          radial-gradient(520px 280px at -12% 8%, var(--blob2) 0%, transparent 70%),
+          var(--bg);
+        background-attachment: fixed;
+        min-height: 100vh;
+        overflow-x: hidden;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body.modal-open {
+        overflow: hidden;
+      }
+      :focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .wrap {
+        max-width: 560px;
+        margin: 0 auto;
+        padding: 10px 6px 132px;
+      }
+
+      /* ---------- Hero ---------- */
+      .hero {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 2px 4px 12px;
+      }
+      .mascots {
+        display: flex;
+        align-items: flex-end;
+        flex: 0 0 auto;
+      }
+      .mascot-kitty {
+        width: 47px;
+        height: 43px;
+        display: block;
+      }
+      .mascot-fox {
+        width: 71px;
+        height: 62px;
+        display: block;
+        margin-left: -3px;
+      }
+      .hero-text {
+        flex: 1;
+        min-width: 0;
+      }
+      .hero h1 {
+        margin: 0;
+        font-size: 1.52rem;
+        line-height: 1.12;
+        letter-spacing: -0.01em;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .hero h1 svg {
+        width: 17px;
+        height: 17px;
+        color: var(--accent);
+        flex: 0 0 auto;
+      }
+      .hero p {
+        margin: 3px 0 0;
+        font-size: 0.71rem;
+        color: var(--muted);
+        line-height: 1.3;
+      }
+      .icon-btn {
+        flex: 0 0 auto;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--text);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        box-shadow: var(--shadow);
+      }
+      .icon-btn svg {
+        width: 21px;
+        height: 21px;
+      }
+
+      /* ---------- Cards ---------- */
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        box-shadow: var(--shadow);
+        padding: 10px 8px;
+      }
+      .card + .card {
+        margin-top: 12px;
+      }
+      .muted {
+        color: var(--muted);
+      }
+
+      /* ---------- Days ---------- */
+      .seg {
+        display: flex;
+        background: var(--surface-2);
+        border-radius: 16px;
+        padding: 4px;
+        gap: 2px;
+        margin-bottom: 10px;
+      }
+      .seg button {
+        flex: 1;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-size: 0.77rem;
+        font-weight: 700;
+        min-height: 44px;
+        padding: 4px 4px;
+        border-radius: 12px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--surface);
+        color: var(--text);
+        box-shadow: 0 2px 8px rgba(206, 124, 142, 0.2);
+      }
+      .swipe-hint {
+        margin: 0 2px 8px;
+        font-size: 0.68rem;
+        color: var(--muted);
+      }
+      .grid-scroll {
+        overflow-x: auto;
+        overflow-y: visible;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        padding-bottom: 4px;
+      }
+      .grid {
+        display: grid;
+        gap: 4px 2px;
+        width: max-content;
+        min-width: 100%;
+        align-items: stretch;
+        background: var(--surface);
+      }
+      .g-corner {
+        display: flex;
+        align-items: center;
+        padding: 0 0 0 4px;
+        font-size: 0.62rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--muted);
+        min-height: 46px;
+      }
+      .day-head {
+        width: 44px;
+        min-height: 46px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1px;
+        border-radius: 13px;
+        padding: 3px 0;
+      }
+      .day-head .wd {
+        font-size: 0.6rem;
+        font-weight: 700;
+        color: var(--muted);
+        line-height: 1.1;
+        text-transform: capitalize;
+      }
+      .day-head .dn {
+        font-size: 0.86rem;
+        font-weight: 800;
+        line-height: 1.1;
+      }
+      .day-head.today {
+        background: var(--accent-soft);
+        box-shadow: inset 0 0 0 1.5px var(--accent);
+      }
+      .day-head.today .wd,
+      .day-head.today .dn {
+        color: var(--accent-deep);
+      }
+      .sticky-col {
+        position: sticky;
+        left: 0;
+        z-index: 3;
+        background: var(--surface);
+        box-shadow: 3px 0 0 var(--surface);
+      }
+      .habit-label {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        width: 100%;
+        min-height: 48px;
+        padding: 4px 2px 4px 0;
+        border: 0;
+        border-radius: 0 12px 12px 0;
+        background: var(--surface);
+        color: var(--text);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .habit-label:active {
+        background: var(--surface-2);
+      }
+      .habit-label .hicon {
+        flex: 0 0 auto;
+        width: 25px;
+        height: 25px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        background: var(--soft);
+        color: var(--base);
+      }
+      .habit-label .hicon svg {
+        width: 16px;
+        height: 16px;
+      }
+      .habit-label .hname {
+        flex: 1;
+        min-width: 0;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        line-height: 1.2;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow-wrap: anywhere;
+      }
+      .cell {
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 0;
+        border-radius: 14px;
+        background: var(--soft);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        position: relative;
+        transition: transform 0.12s ease, background-color 0.15s ease;
+      }
+      .cell svg {
+        width: 20px;
+        height: 20px;
+        opacity: 0;
+        transform: scale(0.6);
+        transition: opacity 0.15s ease, transform 0.15s ease;
+        filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.12));
+      }
+      .cell[aria-pressed="true"] {
+        background: var(--base);
+      }
+      .cell[aria-pressed="true"] svg {
+        opacity: 1;
+        transform: scale(1);
+      }
+      .cell:active {
+        transform: scale(0.93);
+      }
+      .cell.today::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 14px;
+        border: 2px solid var(--accent);
+        pointer-events: none;
+      }
+      .cell.today[aria-pressed="true"]::after {
+        border-color: rgba(255, 255, 255, 0.9);
+      }
+      .hint {
+        margin: 9px 2px 0;
+        font-size: 0.67rem;
+        line-height: 1.35;
+        color: var(--muted);
+      }
+      .reset-btn {
+        display: block;
+        margin: 14px auto 0;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-size: 0.76rem;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        min-height: 44px;
+        padding: 8px 14px;
+        border-radius: 12px;
+        cursor: pointer;
+      }
+      .empty {
+        text-align: center;
+        padding: 22px 16px;
+      }
+      .empty-art {
+        width: 76px;
+        height: 70px;
+        margin: 0 auto 8px;
+      }
+      .empty-art svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .empty h2 {
+        margin: 0 0 4px;
+        font-size: 1rem;
+      }
+      .empty p {
+        margin: 0 auto 14px;
+        font-size: 0.8rem;
+        color: var(--muted);
+        max-width: 28ch;
+        line-height: 1.4;
+      }
+
+      /* ---------- FAB ---------- */
+      .fab {
+        position: fixed;
+        right: 16px;
+        bottom: 96px;
+        width: 58px;
+        height: 58px;
+        border: 0;
+        border-radius: 50%;
+        background: linear-gradient(150deg, #f9a4ca, #f47da5 55%, #f3977a);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        box-shadow: 0 10px 24px rgba(226, 108, 146, 0.45);
+        cursor: pointer;
+        z-index: 20;
+      }
+      .fab svg {
+        width: 26px;
+        height: 26px;
+      }
+      .fab:active {
+        transform: scale(0.95);
+      }
+
+      /* ---------- Tabbar ---------- */
+      .tabbar {
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: 12px;
+        width: calc(100% - 24px);
+        max-width: 430px;
+        display: flex;
+        gap: 4px;
+        padding: 6px;
+        border-radius: 26px;
+        border: 1px solid var(--line);
+        background: var(--tab-bg);
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+        box-shadow: 0 12px 30px rgba(190, 105, 125, 0.22);
+        z-index: 30;
+      }
+      .tabbar button {
+        flex: 1;
+        min-height: 52px;
+        border: 0;
+        border-radius: 20px;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-size: 0.7rem;
+        font-weight: 700;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        cursor: pointer;
+      }
+      .tabbar button svg {
+        width: 22px;
+        height: 22px;
+      }
+      .tabbar button[aria-selected="true"] {
+        background: var(--accent-soft);
+        color: var(--accent-deep);
+      }
+
+      /* ---------- History ---------- */
+      .habit-card {
+        padding: 12px;
+      }
+      .habit-card + .habit-card {
+        margin-top: 12px;
+      }
+      .hcard-top {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+      .badge {
+        flex: 0 0 auto;
+        width: 40px;
+        height: 40px;
+        border-radius: 14px;
+        display: grid;
+        place-items: center;
+        background: var(--soft);
+        color: var(--base);
+      }
+      .badge svg {
+        width: 22px;
+        height: 22px;
+      }
+      .hcard-top h2 {
+        margin: 0;
+        font-size: 0.96rem;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+      }
+      .hcard-top p {
+        margin: 2px 0 0;
+        font-size: 0.71rem;
+        color: var(--muted);
+      }
+      .heatmap {
+        display: grid;
+        grid-auto-flow: column;
+        grid-template-rows: repeat(7, 13px);
+        grid-auto-columns: 13px;
+        gap: 3px;
+        justify-content: flex-start;
+        width: max-content;
+        margin: 2px 0 12px;
+      }
+      .hm {
+        width: 13px;
+        height: 13px;
+        border-radius: 4px;
+        background: var(--surface-2);
+        box-shadow: inset 0 0 0 1px var(--line);
+      }
+      .hm.done {
+        background: var(--base);
+        box-shadow: none;
+      }
+      .hm.future {
+        background: transparent;
+        box-shadow: none;
+      }
+      .mark-btn {
+        width: 100%;
+        min-height: 46px;
+        border-radius: 16px;
+        border: 1.5px solid var(--line);
+        background: var(--surface-2);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.85rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        cursor: pointer;
+      }
+      .mark-btn svg {
+        width: 18px;
+        height: 18px;
+      }
+      .mark-btn.done {
+        background: var(--base);
+        border-color: transparent;
+        color: #fff;
+      }
+
+      /* ---------- Stats ---------- */
+      .stat-card {
+        padding: 12px;
+      }
+      .stat-card + .stat-card {
+        margin-top: 12px;
+      }
+      .stat-row {
+        display: grid;
+        grid-template-columns: 1.1fr 1fr 1fr;
+        gap: 7px;
+        margin-bottom: 12px;
+      }
+      .stat-box {
+        background: var(--surface-2);
+        border-radius: 16px;
+        padding: 9px 4px 8px;
+        text-align: center;
+      }
+      .stat-box b {
+        display: block;
+        font-size: 1.28rem;
+        line-height: 1.1;
+      }
+      .stat-box.streak b {
+        color: var(--base);
+      }
+      .stat-box span {
+        display: block;
+        margin-top: 2px;
+        font-size: 0.64rem;
+        line-height: 1.2;
+        color: var(--muted);
+      }
+      .progress {
+        height: 10px;
+        border-radius: 99px;
+        background: var(--surface-2);
+        overflow: hidden;
+      }
+      .progress i {
+        display: block;
+        height: 100%;
+        border-radius: 99px;
+        background: var(--base);
+      }
+      .pct-line {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+        margin: 6px 0 12px;
+        font-size: 0.72rem;
+        color: var(--muted);
+      }
+      .pct-line b {
+        font-size: 0.88rem;
+        color: var(--text);
+      }
+      .chart {
+        display: flex;
+        align-items: flex-end;
+        gap: 2.5px;
+        height: 64px;
+        padding: 0 1px;
+      }
+      .chart i {
+        flex: 1;
+        min-width: 3px;
+        height: 24%;
+        border-radius: 4px 4px 3px 3px;
+        background: var(--soft);
+      }
+      .chart i.done {
+        height: 100%;
+        background: var(--base);
+      }
+      .chart-axis {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 5px;
+        font-size: 0.64rem;
+        color: var(--muted);
+      }
+
+      /* ---------- Sheets & dialogs ---------- */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        background: rgba(74, 54, 64, 0.4);
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding: 10px;
+      }
+      .overlay.center {
+        align-items: center;
+        z-index: 60;
+      }
+      .sheet {
+        width: 100%;
+        max-width: 440px;
+        max-height: 88vh;
+        overflow-y: auto;
+        background: var(--surface);
+        border-radius: 26px 26px 22px 22px;
+        padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+        box-shadow: 0 -8px 40px rgba(120, 60, 80, 0.28);
+        animation: pop 0.18s ease;
+      }
+      @keyframes pop {
+        from {
+          transform: translateY(14px);
+          opacity: 0.6;
+        }
+        to {
+          transform: none;
+          opacity: 1;
+        }
+      }
+      .sheet-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .sheet-head h2 {
+        margin: 0;
+        font-size: 1.06rem;
+      }
+      .sheet-close {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 0;
+        background: var(--surface-2);
+        color: var(--text);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+      }
+      .sheet-close svg {
+        width: 18px;
+        height: 18px;
+      }
+      .field-label {
+        display: block;
+        margin: 10px 2px 6px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        color: var(--muted);
+      }
+      .text-input {
+        width: 100%;
+        min-height: 48px;
+        border-radius: 14px;
+        border: 1.5px solid var(--line);
+        background: var(--surface-2);
+        color: var(--text);
+        font: inherit;
+        font-size: 1rem;
+        padding: 0 14px;
+      }
+      .text-input::placeholder {
+        color: var(--muted);
+        opacity: 0.8;
+      }
+      .text-input[aria-invalid="true"] {
+        border-color: var(--danger);
+      }
+      .form-error {
+        margin: 6px 2px 0;
+        font-size: 0.74rem;
+        color: var(--danger);
+      }
+      .swatches {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .swatch {
+        width: 44px;
+        height: 44px;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+      }
+      .swatch span {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--base);
+        transition: transform 0.12s ease;
+      }
+      .swatch[aria-checked="true"] {
+        background: var(--surface-2);
+      }
+      .swatch[aria-checked="true"] span {
+        transform: scale(1.08);
+        box-shadow: 0 0 0 2.5px var(--surface), 0 0 0 4.5px var(--base);
+      }
+      .icons {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 5px;
+      }
+      .ic-btn {
+        height: 46px;
+        border: 1.5px solid var(--line);
+        border-radius: 14px;
+        background: var(--surface-2);
+        color: var(--text);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        padding: 0;
+      }
+      .ic-btn svg {
+        width: 21px;
+        height: 21px;
+      }
+      .ic-btn[aria-checked="true"] {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+        color: var(--accent-deep);
+      }
+      .sheet-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 16px;
+      }
+      .btn {
+        flex: 1;
+        min-height: 48px;
+        border: 0;
+        border-radius: 16px;
+        font: inherit;
+        font-size: 0.9rem;
+        font-weight: 800;
+        cursor: pointer;
+        padding: 0 14px;
+      }
+      .btn.primary {
+        background: linear-gradient(135deg, #f786b0, #f47da5 60%, #f2957a);
+        color: #fff;
+        box-shadow: 0 6px 16px rgba(226, 108, 146, 0.34);
+      }
+      .btn.ghost {
+        background: var(--surface-2);
+        color: var(--text);
+      }
+      .btn.danger {
+        background: var(--danger-soft);
+        color: var(--danger);
+      }
+      .btn.danger-ghost {
+        width: 100%;
+        flex: none;
+        margin-top: 9px;
+        background: var(--danger-soft);
+        color: var(--danger);
+      }
+      .confirm {
+        width: 100%;
+        max-width: 340px;
+        margin: auto;
+        background: var(--surface);
+        border-radius: 24px;
+        padding: 20px 18px 16px;
+        text-align: center;
+        box-shadow: 0 18px 50px rgba(100, 50, 70, 0.32);
+        animation: pop 0.16s ease;
+      }
+      .confirm h2 {
+        margin: 0 0 6px;
+        font-size: 1.02rem;
+      }
+      .confirm p {
+        margin: 0 0 16px;
+        font-size: 0.82rem;
+        line-height: 1.4;
+        color: var(--muted);
+      }
+      .confirm-actions {
+        display: flex;
+        gap: 8px;
+      }
+
+      /* мягкие пастельные плитки в тёмной теме приглушаем под фон */
+      [data-theme="dark"] .cell,
+      [data-theme="dark"] .chart i,
+      [data-theme="dark"] .habit-label .hicon,
+      [data-theme="dark"] .badge {
+        background: color-mix(in srgb, var(--base) 28%, var(--surface));
+      }
+      [data-theme="dark"] .cell[aria-pressed="true"],
+      [data-theme="dark"] .chart i.done {
+        background: var(--base);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="hero">
+        <div class="mascots" aria-hidden="true">
+          <!-- Кошечка с бантиком -->
+          <svg class="mascot-kitty" viewBox="0 0 96 88">
+            <g stroke="#f0b3c4" stroke-width="2" stroke-linejoin="round">
+              <path d="M22 34 L18 10 L40 22 Z" fill="#fff" />
+              <path d="M74 34 L78 10 L56 22 Z" fill="#fff" />
+              <ellipse cx="48" cy="48" rx="31" ry="27" fill="#fff" />
+            </g>
+            <path d="M26 27 L24 16 L35 22 Z" fill="#ffd9e4" />
+            <path d="M70 27 L72 16 L61 22 Z" fill="#ffd9e4" />
+            <ellipse cx="37" cy="46" rx="3.4" ry="4.2" fill="#4a3640" />
+            <ellipse cx="59" cy="46" rx="3.4" ry="4.2" fill="#4a3640" />
+            <ellipse cx="48" cy="54" rx="3.6" ry="2.5" fill="#f6b24a" />
+            <ellipse cx="28" cy="56" rx="4.6" ry="2.7" fill="#ffd3de" opacity="0.95" />
+            <ellipse cx="68" cy="56" rx="4.6" ry="2.7" fill="#ffd3de" opacity="0.95" />
+            <g stroke="#f0b3c4" stroke-width="1.8" stroke-linecap="round">
+              <path d="M8 45 L19 47" />
+              <path d="M6 52 L18 52" />
+              <path d="M88 45 L77 47" />
+              <path d="M90 52 L78 52" />
+            </g>
+            <g transform="translate(17 21) rotate(-16)">
+              <circle cx="-6" cy="0" r="7" fill="#f786b0" />
+              <circle cx="6" cy="0" r="7" fill="#f786b0" />
+              <circle cx="0" cy="0" r="3.6" fill="#e15f92" />
+            </g>
+          </svg>
+          <!-- Пушистая лиса с девятью хвостами -->
+          <svg class="mascot-fox" viewBox="0 0 150 130">
+            <g transform="translate(75 116)" stroke="#f2a077" stroke-width="1.2" stroke-linejoin="round">
+              <g transform="rotate(-76)">
+                <path d="M0 -10 C-11 -24 -12 -46 0 -60 C12 -46 11 -24 0 -10 Z" fill="#f9a66c" />
+                <path d="M0 -47 C-5 -51 -6 -57 0 -61 C6 -57 5 -51 0 -47 Z" fill="#fff7f1" stroke="none" />
+              </g>
+              <g transform="rotate(-57)">
+                <path d="M0 -10 C-11 -24 -12 -46 0 -60 C12 -46 11 -24 0 -10 Z" fill="#f9a66c" />
+                <path d="M0 -47 C-5 -51 -6 -57 0 -61 C6 -57 5 -51 0 -47 Z" fill="#fff7f1" stroke="none" />
+              </g>
+              <g transform="rotate(-38)">
+                <path d="M0 -10 C-11 -24 -12 -46 0 -60 C12 -46 11 -24 0 -10 Z" fill="#f9a66c" />
+                <path d="M0 -47 C-5 -51 -6 -57 0 -61 C6 -57 5 -51 0 -47 Z" fill="#fff7f1" stroke="none" />
+              </g>
+              <g transform="rotate(-19)">
+                <path d="M0 -10 C-11 -24 -12 -46 0 -60 C12 -46 11 -24 0 -10 Z" fill="#f9a66c" />
+                <path d="M0 -47 C-5 -51 -6 -57 0 -61 C6 -57 5 -51 0 -47 Z" fill="#fff7f1" stroke="none" />
+              </g>
+              <g>
+                <path d="M0 -10 C-11 -24 -12 -46 0 -60 C12 -46 11 -24 0 -10 Z" fill="#f9a66c" />
+                <path d="M0 -47 C-5 -51 -6 -57 0 -61 C6 -57 5 -51 0 -47 Z" fill="#fff7f1" stroke="none" />
+              </g>
+              <g transform="rotate(19)">
+                <path d="M0 -10 C-11 -24 -12 -46 0 -60 C12 -46 11 -24 0 -10 Z" fill="#f9a66c" />
+                <path d="M0 -47 C-5 -51 -6 -57 0 -61 C6 -57 5 -51 0 -47 Z" fill="#fff7f1" stroke="none" />
+              </g>
+              <g transform="rotate(38)">
+                <path d="M0 -10 C-11 -24 -12 -46 0 -60 C12 -46 11 -24 0 -10 Z" fill="#f9a66c" />
+                <path d="M0 -47 C-5 -51 -6 -57 0 -61 C6 -57 5 -51 0 -47 Z" fill="#fff7f1" stroke="none" />
+              </g>
+              <g transform="rotate(57)">
+                <path d="M0 -10 C-11 -24 -12 -46 0 -60 C12 -46 11 -24 0 -10 Z" fill="#f9a66c" />
+                <path d="M0 -47 C-5 -51 -6 -57 0 -61 C6 -57 5 -51 0 -47 Z" fill="#fff7f1" stroke="none" />
+              </g>
+              <g transform="rotate(76)">
+                <path d="M0 -10 C-11 -24 -12 -46 0 -60 C12 -46 11 -24 0 -10 Z" fill="#f9a66c" />
+                <path d="M0 -47 C-5 -51 -6 -57 0 -61 C6 -57 5 -51 0 -47 Z" fill="#fff7f1" stroke="none" />
+              </g>
+            </g>
+            <g stroke="#ef8b5d" stroke-width="2" stroke-linejoin="round">
+              <path d="M55 35 L49 9 L73 25 Z" fill="#f79465" />
+              <path d="M95 35 L101 9 L77 25 Z" fill="#f79465" />
+              <ellipse cx="75" cy="46" rx="27" ry="23" fill="#f9a66c" stroke="#f2a077" />
+            </g>
+            <path d="M57 30 L54 17 L66 25 Z" fill="#ffd9c7" />
+            <path d="M93 30 L96 17 L84 25 Z" fill="#ffd9c7" />
+            <ellipse cx="75" cy="56" rx="21" ry="14" fill="#fff7f1" stroke="none" />
+            <ellipse cx="63" cy="46" rx="3.2" ry="4" fill="#4a3030" />
+            <ellipse cx="87" cy="46" rx="3.2" ry="4" fill="#4a3030" />
+            <ellipse cx="75" cy="53" rx="3.2" ry="2.4" fill="#4a3030" />
+            <path d="M75 56 q -4 5 -8 1 M75 56 q 4 5 8 1" fill="none" stroke="#c97a55" stroke-width="1.8" stroke-linecap="round" />
+            <circle cx="54" cy="52" r="4" fill="#ffc7b2" opacity="0.85" />
+            <circle cx="96" cy="52" r="4" fill="#ffc7b2" opacity="0.85" />
+          </svg>
+        </div>
+        <div class="hero-text">
+          <h1>
+            Привычки
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 20.3s-7.3-4.6-7.3-10A4.4 4.4 0 0 1 12 7.2a4.4 4.4 0 0 1 7.3 3.1c0 5.4-7.3 10-7.3 10Z" fill="currentColor" />
+            </svg>
+          </h1>
+          <p id="todayLabel"></p>
+        </div>
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="Включить тёмную тему"></button>
+      </header>
+
+      <main>
+        <section class="view" id="view-days" aria-label="Дни">
+          <div class="card">
+            <div class="seg" role="group" aria-label="Период">
+              <button type="button" data-period="5" aria-pressed="true">Последние 5 дней</button>
+              <button type="button" data-period="7" aria-pressed="false">Неделя</button>
+              <button type="button" data-period="30" aria-pressed="false">Месяц</button>
+            </div>
+            <p class="swipe-hint" id="swipeHint" hidden>Листайте сетку вбок →</p>
+            <div class="grid-scroll" id="gridScroll">
+              <div class="grid" id="daysGrid"></div>
+            </div>
+            <div id="daysEmpty"></div>
+            <p class="hint" id="daysHint">Нажмите на название привычки, чтобы переименовать или удалить её.</p>
+          </div>
+          <button type="button" class="reset-btn" id="resetBtn">Сбросить данные</button>
+        </section>
+
+        <section class="view" id="view-history" aria-label="История" hidden></section>
+        <section class="view" id="view-stats" aria-label="Статистика" hidden></section>
+      </main>
+    </div>
+
+    <button type="button" class="fab" id="addBtn" aria-label="Добавить привычку" title="Добавить привычку">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+    </button>
+
+    <nav class="tabbar" aria-label="Разделы">
+      <button type="button" data-tab="days" aria-selected="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3.5" y="4.5" width="17" height="16" rx="4" />
+          <path d="M3.5 9.5h17M8 3v3M16 3v3" />
+          <path d="M8 13.5h.01M12 13.5h.01M16 13.5h.01M8 17h.01M12 17h.01" stroke-width="2.4" />
+        </svg>
+        <span>Дни</span>
+      </button>
+      <button type="button" data-tab="history" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3.5" y="3.5" width="4.2" height="4.2" rx="1.2" fill="currentColor" stroke="none" />
+          <rect x="9.9" y="3.5" width="4.2" height="4.2" rx="1.2" />
+          <rect x="16.3" y="3.5" width="4.2" height="4.2" rx="1.2" />
+          <rect x="3.5" y="9.9" width="4.2" height="4.2" rx="1.2" />
+          <rect x="9.9" y="9.9" width="4.2" height="4.2" rx="1.2" fill="currentColor" stroke="none" />
+          <rect x="16.3" y="9.9" width="4.2" height="4.2" rx="1.2" />
+          <rect x="3.5" y="16.3" width="4.2" height="4.2" rx="1.2" />
+          <rect x="9.9" y="16.3" width="4.2" height="4.2" rx="1.2" />
+          <rect x="16.3" y="16.3" width="4.2" height="4.2" rx="1.2" fill="currentColor" stroke="none" />
+        </svg>
+        <span>История</span>
+      </button>
+      <button type="button" data-tab="stats" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 20h16" />
+          <rect x="5" y="12" width="3.4" height="5.5" rx="1.2" fill="currentColor" stroke="none" />
+          <rect x="10.3" y="7" width="3.4" height="10.5" rx="1.2" fill="currentColor" stroke="none" />
+          <rect x="15.6" y="4" width="3.4" height="13.5" rx="1.2" />
+        </svg>
+        <span>Статистика</span>
+      </button>
+    </nav>
+
+    <!-- Добавление / редактирование привычки -->
+    <div class="overlay" id="sheetOverlay" hidden>
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+        <div class="sheet-head">
+          <h2 id="sheetTitle">Новая привычка</h2>
+          <button type="button" class="sheet-close" id="sheetClose" aria-label="Закрыть">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+        <label class="field-label" for="habitName">Название</label>
+        <input class="text-input" id="habitName" type="text" maxlength="40" placeholder="Например, «Вода»" autocomplete="off" enterkeyhint="done">
+        <p class="form-error" id="nameError" hidden>Введите название привычки</p>
+        <span class="field-label" id="colorLabel">Цвет</span>
+        <div class="swatches" id="swatches" role="radiogroup" aria-labelledby="colorLabel"></div>
+        <span class="field-label" id="iconLabel">Иконка</span>
+        <div class="icons" id="iconPicker" role="radiogroup" aria-labelledby="iconLabel"></div>
+        <div class="sheet-actions">
+          <button type="button" class="btn ghost" id="sheetCancel">Отмена</button>
+          <button type="button" class="btn primary" id="sheetSave">Сохранить</button>
+        </div>
+        <button type="button" class="btn danger-ghost" id="sheetDelete" hidden>Удалить привычку</button>
+      </div>
+    </div>
+
+    <!-- Подтверждение -->
+    <div class="overlay center" id="confirmOverlay" hidden>
+      <div class="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+        <h2 id="confirmTitle"></h2>
+        <p id="confirmText"></p>
+        <div class="confirm-actions">
+          <button type="button" class="btn ghost" id="confirmNo">Отмена</button>
+          <button type="button" class="btn danger" id="confirmYes">Удалить</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var STORE_KEY = "habits-v1";
+
+        var PALETTE = {
+          slate: { name: "Серо-синий", base: "#6e8bb0", soft: "#e4ecf6" },
+          rose: { name: "Красно-розовый", base: "#f26b8c", soft: "#fde1e8" },
+          peach: { name: "Персиковый", base: "#f79a76", soft: "#fde6db" },
+          sunny: { name: "Жёлтый", base: "#eeb23a", soft: "#fbefd0" },
+          green: { name: "Зелёный", base: "#55b981", soft: "#def3e7" },
+          teal: { name: "Бирюзовый", base: "#45b6c2", soft: "#dcf2f5" },
+          blue: { name: "Синий", base: "#4c8df6", soft: "#deeafe" },
+          purple: { name: "Фиолетовый", base: "#a98bf0", soft: "#ece4fc" },
+          pink: { name: "Нежно-розовый", base: "#f58ac0", soft: "#fce0ef" }
+        };
+
+        var ICONS = {
+          briefcase:
+            '<rect x="3" y="7.5" width="18" height="12.5" rx="3"/><path d="M8.5 7.5V5.6A2.1 2.1 0 0 1 10.6 3.5h2.8a2.1 2.1 0 0 1 2.1 2.1v1.9"/><path d="M3 12.5h18"/>',
+          book: '<path d="M5 19.2V6.2a2 2 0 0 1 2-2h12v13.2H7a2 2 0 0 0-2 2Z"/><path d="M5 19.2a2 2 0 0 0 2 2h12"/><path d="M12 4.2v13.2"/>',
+          leaf: '<path d="M5 19c0-8.2 4.8-14 14-14 0 9-5.8 14-14 14Z"/><path d="M5.5 18.5c3-5.2 6.3-8.3 10.5-10.2"/>',
+          pulse: '<path d="M2.5 12h4.2l2-5.5 4.2 11 2-5.5h6.1"/>',
+          heart:
+            '<path d="M12 20.3s-7.3-4.6-7.3-10A4.4 4.4 0 0 1 12 7.2a4.4 4.4 0 0 1 7.3 3.1c0 5.4-7.3 10-7.3 10Z"/>',
+          star: '<path d="M12 3.6l2.6 5.3 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.7l5.9-.8Z"/>',
+          drop: '<path d="M12 3.2c3.2 4.2 6.2 7.2 6.2 11a6.2 6.2 0 0 1-12.4 0c0-3.8 3-6.8 6.2-11Z"/>',
+          moon: '<path d="M20.2 14.7A8.6 8.6 0 0 1 9.3 3.8a8.6 8.6 0 1 0 10.9 10.9Z"/>',
+          paw:
+            '<circle cx="7" cy="9" r="1.9" fill="currentColor" stroke="none"/><circle cx="12" cy="6.4" r="1.9" fill="currentColor" stroke="none"/><circle cx="17" cy="9" r="1.9" fill="currentColor" stroke="none"/><circle cx="19.4" cy="13.6" r="1.6" fill="currentColor" stroke="none"/><path d="M12 11.4c3 0 5.6 2.1 5.6 4.7 0 2-1.6 3.2-3.4 3.2-1 0-1.6-.4-2.2-.4s-1.2.4-2.2.4c-1.8 0-3.4-1.2-3.4-3.2 0-2.6 2.6-4.7 5.6-4.7Z"/>',
+          flower:
+            '<circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/><circle cx="12" cy="6.6" r="2.6"/><circle cx="16.6" cy="9.4" r="2.6"/><circle cx="16.6" cy="14.6" r="2.6"/><circle cx="12" cy="17.4" r="2.6"/><circle cx="7.4" cy="14.6" r="2.6"/><circle cx="7.4" cy="9.4" r="2.6"/>',
+          cup: '<path d="M4.5 9h11.5v4.6a5 5 0 0 1-5 5H9.5a5 5 0 0 1-5-5Z"/><path d="M16 10.2h1.6a2.6 2.6 0 0 1 0 5.2H16"/><path d="M8 3.4V6M12.4 3.4V6"/>',
+          dumbbell: '<path d="M4 9.5v5M7.5 7.5v9M16.5 7.5v9M20 9.5v5M7.5 12h9"/>'
+        };
+
+        var ICON_LABELS = {
+          briefcase: "Портфель",
+          book: "Книга",
+          leaf: "Лист",
+          pulse: "Пульс",
+          heart: "Сердце",
+          star: "Звезда",
+          drop: "Капля",
+          moon: "Луна",
+          paw: "Лапка",
+          flower: "Цветок",
+          cup: "Чашка",
+          dumbbell: "Гантель"
+        };
+
+        var DEFAULT_HABITS = [
+          { id: "h-english", name: "Новое+ (english)", color: "slate", icon: "briefcase" },
+          { id: "h-reading", name: "Чтение", color: "rose", icon: "book" },
+          { id: "h-food", name: "Питание", color: "green", icon: "leaf" },
+          { id: "h-training", name: "Тренировочки", color: "blue", icon: "pulse" }
+        ];
+
+        var WEEKDAYS_SHORT = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+        var WEEKDAYS_LONG = [
+          "воскресенье",
+          "понедельник",
+          "вторник",
+          "среда",
+          "четверг",
+          "пятница",
+          "суббота"
+        ];
+        var MONTHS = [
+          "января",
+          "февраля",
+          "марта",
+          "апреля",
+          "мая",
+          "июня",
+          "июля",
+          "августа",
+          "сентября",
+          "октября",
+          "ноября",
+          "декабря"
+        ];
+
+        var HEART_FILLED =
+          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.3-4.6-7.3-10A4.4 4.4 0 0 1 12 7.2a4.4 4.4 0 0 1 7.3 3.1c0 5.4-7.3 10-7.3 10Z" fill="currentColor"/></svg>';
+        var HEART_OUTLINE =
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.3s-7.3-4.6-7.3-10A4.4 4.4 0 0 1 12 7.2a4.4 4.4 0 0 1 7.3 3.1c0 5.4-7.3 10-7.3 10Z"/></svg>';
+        var SUN_ICON =
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.1M12 19.1v2.1M2.8 12h2.1M19.1 12h2.1M5.5 5.5l1.5 1.5M17 17l1.5 1.5M18.5 5.5L17 7M7 17l-1.5 1.5"/></svg>';
+
+        function iconSvg(name) {
+          var body = ICONS[name] || ICONS.heart;
+          return (
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+            body +
+            "</svg>"
+          );
+        }
+
+        function esc(value) {
+          return String(value).replace(/[&<>"']/g, function (ch) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+          });
+        }
+
+        function pad2(n) {
+          return (n < 10 ? "0" : "") + n;
+        }
+
+        function keyOf(date) {
+          return date.getFullYear() + "-" + pad2(date.getMonth() + 1) + "-" + pad2(date.getDate());
+        }
+
+        function addDays(date, delta) {
+          var copy = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+          copy.setDate(copy.getDate() + delta);
+          return copy;
+        }
+
+        function startOfToday() {
+          var now = new Date();
+          return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        }
+
+        function plural(n, forms) {
+          var n10 = n % 10;
+          var n100 = n % 100;
+          if (n10 === 1 && n100 !== 11) return forms[0];
+          if (n10 >= 2 && n10 <= 4 && (n100 < 10 || n100 >= 20)) return forms[1];
+          return forms[2];
+        }
+
+        /* ---------------- state ---------------- */
+        function defaultState() {
+          return { habits: DEFAULT_HABITS.map(function (h) { return Object.assign({}, h); }), marks: {}, theme: "light" };
+        }
+
+        function loadState() {
+          try {
+            var raw = localStorage.getItem(STORE_KEY);
+            if (!raw) return defaultState();
+            var data = JSON.parse(raw);
+            if (!data || !Array.isArray(data.habits)) return defaultState();
+            var habits = data.habits
+              .filter(function (h) { return h && typeof h.id === "string" && typeof h.name === "string"; })
+              .map(function (h) {
+                return {
+                  id: h.id,
+                  name: String(h.name).slice(0, 40) || "Привычка",
+                  color: PALETTE[h.color] ? h.color : "rose",
+                  icon: ICONS[h.icon] ? h.icon : "heart"
+                };
+              });
+            var marks = {};
+            if (data.marks && typeof data.marks === "object") {
+              Object.keys(data.marks).forEach(function (hid) {
+                var source = data.marks[hid];
+                if (!source || typeof source !== "object") return;
+                var clean = {};
+                Object.keys(source).forEach(function (day) {
+                  if (source[day] && /^\d{4}-\d{2}-\d{2}$/.test(day)) clean[day] = true;
+                });
+                if (Object.keys(clean).length) marks[hid] = clean;
+              });
+            }
+            return { habits: habits, marks: marks, theme: data.theme === "dark" ? "dark" : "light" };
+          } catch (error) {
+            return defaultState();
+          }
+        }
+
+        function saveState() {
+          try {
+            localStorage.setItem(STORE_KEY, JSON.stringify(state));
+          } catch (error) {
+            /* хранилище недоступно — продолжаем без сохранения */
+          }
+        }
+
+        var state = loadState();
+        var view = "days";
+        var period = 5;
+        var gridScrollLeft = 0;
+        var scrollToEnd = false;
+
+        /* ---------------- elements ---------------- */
+        var todayLabel = document.getElementById("todayLabel");
+        var themeBtn = document.getElementById("themeBtn");
+        var gridScroll = document.getElementById("gridScroll");
+        var daysGrid = document.getElementById("daysGrid");
+        var daysEmpty = document.getElementById("daysEmpty");
+        var daysHint = document.getElementById("daysHint");
+        var swipeHint = document.getElementById("swipeHint");
+        var viewDays = document.getElementById("view-days");
+        var viewHistory = document.getElementById("view-history");
+        var viewStats = document.getElementById("view-stats");
+        var addBtn = document.getElementById("addBtn");
+        var resetBtn = document.getElementById("resetBtn");
+        var tabbar = document.querySelector(".tabbar");
+        var seg = document.querySelector(".seg");
+
+        var sheetOverlay = document.getElementById("sheetOverlay");
+        var sheetTitle = document.getElementById("sheetTitle");
+        var sheetClose = document.getElementById("sheetClose");
+        var sheetCancel = document.getElementById("sheetCancel");
+        var sheetSave = document.getElementById("sheetSave");
+        var sheetDelete = document.getElementById("sheetDelete");
+        var nameInput = document.getElementById("habitName");
+        var nameError = document.getElementById("nameError");
+        var swatches = document.getElementById("swatches");
+        var iconPicker = document.getElementById("iconPicker");
+
+        var confirmOverlay = document.getElementById("confirmOverlay");
+        var confirmTitle = document.getElementById("confirmTitle");
+        var confirmText = document.getElementById("confirmText");
+        var confirmNo = document.getElementById("confirmNo");
+        var confirmYes = document.getElementById("confirmYes");
+        var confirmCallback = null;
+
+        /* ---------------- render ---------------- */
+        function applyTheme() {
+          document.documentElement.setAttribute("data-theme", state.theme);
+          var dark = state.theme === "dark";
+          themeBtn.innerHTML = dark ? SUN_ICON : iconSvg("moon");
+          themeBtn.setAttribute("aria-label", dark ? "Включить светлую тему" : "Включить тёмную тему");
+          themeBtn.title = dark ? "Светлая тема" : "Тёмная тема";
+        }
+
+        function render() {
+          applyTheme();
+          var today = startOfToday();
+          todayLabel.textContent =
+            "Сегодня · " + WEEKDAYS_LONG[today.getDay()] + ", " + today.getDate() + " " + MONTHS[today.getMonth()];
+
+          viewDays.hidden = view !== "days";
+          viewHistory.hidden = view !== "history";
+          viewStats.hidden = view !== "stats";
+          Array.prototype.forEach.call(tabbar.querySelectorAll("button[data-tab]"), function (button) {
+            button.setAttribute("aria-selected", String(button.getAttribute("data-tab") === view));
+          });
+          addBtn.hidden = view !== "days";
+          if (view === "days") renderDays();
+          else if (view === "history") renderHistory();
+          else renderStats();
+        }
+
+        function renderDays() {
+          var today = startOfToday();
+          var todayKey = keyOf(today);
+          Array.prototype.forEach.call(seg.querySelectorAll("button[data-period]"), function (button) {
+            button.setAttribute("aria-pressed", String(Number(button.getAttribute("data-period")) === period));
+          });
+
+          if (!state.habits.length) {
+            gridScroll.hidden = true;
+            daysHint.hidden = true;
+            daysEmpty.hidden = false;
+            swipeHint.hidden = true;
+            daysEmpty.innerHTML =
+              '<div class="empty">' +
+              '<div class="empty-art">' +
+              '<svg viewBox="0 0 96 88" aria-hidden="true"><g stroke="#f0b3c4" stroke-width="2" stroke-linejoin="round"><path d="M22 34 L18 10 L40 22 Z" fill="#fff"/><path d="M74 34 L78 10 L56 22 Z" fill="#fff"/><ellipse cx="48" cy="50" rx="31" ry="27" fill="#fff"/></g><path d="M26 27 L24 16 L35 22 Z" fill="#ffd9e4"/><path d="M70 27 L72 16 L61 22 Z" fill="#ffd9e4"/><ellipse cx="37" cy="48" rx="3.4" ry="4.2" fill="#4a3640"/><ellipse cx="59" cy="48" rx="3.4" ry="4.2" fill="#4a3640"/><ellipse cx="48" cy="56" rx="3.6" ry="2.5" fill="#f6b24a"/><ellipse cx="28" cy="58" rx="4.6" ry="2.7" fill="#ffd3de"/><ellipse cx="68" cy="58" rx="4.6" ry="2.7" fill="#ffd3de"/><g transform="translate(17 21) rotate(-16)"><circle cx="-6" cy="0" r="7" fill="#f786b0"/><circle cx="6" cy="0" r="7" fill="#f786b0"/><circle cx="0" cy="0" r="3.6" fill="#e15f92"/></g></svg>' +
+              "</div>" +
+              "<h2>Пока нет привычек</h2><p>Добавьте первую — например, «Вода» или «Чтение».</p>" +
+              '<button type="button" class="btn primary" data-action="add-habit" style="width:auto;padding:0 22px">+ Добавить привычку</button>' +
+              "</div>";
+            return;
+          }
+          gridScroll.hidden = false;
+          daysHint.hidden = false;
+          daysEmpty.hidden = true;
+          daysEmpty.innerHTML = "";
+
+          var dates = [];
+          for (var i = period - 1; i >= 0; i--) dates.push(addDays(today, -i));
+
+          var html = '<div class="g-corner sticky-col">Привычки</div>';
+          dates.forEach(function (date) {
+            var isToday = keyOf(date) === todayKey;
+            html +=
+              '<div class="day-head' + (isToday ? " today" : "") + '"' + (isToday ? ' aria-current="date"' : "") + ">" +
+              '<span class="wd">' + WEEKDAYS_SHORT[date.getDay()] + "</span>" +
+              '<span class="dn">' + date.getDate() + "</span></div>";
+          });
+
+          state.habits.forEach(function (habit) {
+            var color = PALETTE[habit.color];
+            var marks = state.marks[habit.id] || {};
+            html +=
+              '<button type="button" class="habit-label sticky-col" data-edit="' + esc(habit.id) + '"' +
+              ' style="--base:' + color.base + ";--soft:" + color.soft + '"' +
+              ' aria-label="Изменить привычку ' + esc(habit.name) + '" title="Переименовать или удалить">' +
+              '<span class="hicon">' + iconSvg(habit.icon) + "</span>" +
+              '<span class="hname">' + esc(habit.name) + "</span></button>";
+            dates.forEach(function (date) {
+              var key = keyOf(date);
+              var done = !!marks[key];
+              var isToday = key === todayKey;
+              var label =
+                habit.name + ": " + WEEKDAYS_LONG[date.getDay()] + ", " + date.getDate() + " " + MONTHS[date.getMonth()] +
+                " — " + (done ? "выполнено" : "не отмечено");
+              html +=
+                '<button type="button" class="cell' + (done ? " done" : "") + (isToday ? " today" : "") + '"' +
+                ' data-habit="' + esc(habit.id) + '" data-date="' + key + '" aria-pressed="' + done + '"' +
+                ' aria-label="' + esc(label) + '"' +
+                ' style="--base:' + color.base + ";--soft:" + color.soft + '">' + HEART_FILLED + "</button>";
+            });
+          });
+
+          daysGrid.style.gridTemplateColumns = "126px repeat(" + dates.length + ", 44px)";
+          daysGrid.innerHTML = html;
+          gridScroll.scrollLeft = gridScrollLeft;
+          if (scrollToEnd) {
+            gridScroll.scrollLeft = gridScroll.scrollWidth;
+            gridScrollLeft = gridScroll.scrollLeft;
+            scrollToEnd = false;
+          }
+          requestAnimationFrame(function () {
+            swipeHint.hidden = gridScroll.scrollWidth <= gridScroll.clientWidth + 2;
+          });
+        }
+
+        function renderHistory() {
+          if (!state.habits.length) {
+            viewHistory.innerHTML =
+              '<div class="card empty"><h2>История пока пустая</h2><p>Добавьте привычку на вкладке «Дни» — здесь появится хитмап за 12 недель.</p></div>';
+            return;
+          }
+          var today = startOfToday();
+          var todayKey = keyOf(today);
+          var monday = addDays(today, -((today.getDay() + 6) % 7));
+          var start = addDays(monday, -77);
+          var html = "";
+          state.habits.forEach(function (habit) {
+            var color = PALETTE[habit.color];
+            var marks = state.marks[habit.id] || {};
+            var doneCount = 0;
+            var cells = "";
+            for (var i = 0; i < 84; i++) {
+              var date = addDays(start, i);
+              var key = keyOf(date);
+              if (date > today) {
+                cells += '<span class="hm future"></span>';
+                continue;
+              }
+              var done = !!marks[key];
+              if (done) doneCount++;
+              cells +=
+                '<span class="hm' + (done ? " done" : "") + '" title="' + key + (done ? " — выполнено" : "") + '"></span>';
+            }
+            var doneToday = !!marks[todayKey];
+            html +=
+              '<article class="card habit-card" style="--base:' + color.base + ";--soft:" + color.soft + '">' +
+              '<div class="hcard-top"><span class="badge">' + iconSvg(habit.icon) + "</span><div>" +
+              "<h2>" + esc(habit.name) + "</h2>" +
+              "<p>Выполнено " + doneCount + " " + plural(doneCount, ["день", "дня", "дней"]) + " за 12 недель</p></div></div>" +
+              '<div class="heatmap" role="img" aria-label="Хитмап за 12 недель: ' + doneCount + " " +
+              plural(doneCount, ["отметка", "отметки", "отметок"]) + '">' + cells + "</div>" +
+              '<button type="button" class="mark-btn' + (doneToday ? " done" : "") + '" data-mark-today="' +
+              esc(habit.id) + '" aria-pressed="' + doneToday + '">' +
+              (doneToday ? HEART_FILLED + "<span>Сегодня отмечено</span>" : HEART_OUTLINE + "<span>Отметить сегодня</span>") +
+              "</button></article>";
+          });
+          viewHistory.innerHTML = html;
+        }
+
+        function computeStats(habitId) {
+          var today = startOfToday();
+          var marks = state.marks[habitId] || {};
+          function isDone(date) {
+            return !!marks[keyOf(date)];
+          }
+          var streak = 0;
+          var cursor = isDone(today) ? today : addDays(today, -1);
+          while (isDone(cursor)) {
+            streak++;
+            cursor = addDays(cursor, -1);
+          }
+          var count7 = 0;
+          var count30 = 0;
+          for (var i = 0; i < 30; i++) {
+            if (isDone(addDays(today, -i))) {
+              count30++;
+              if (i < 7) count7++;
+            }
+          }
+          return { streak: streak, count7: count7, count30: count30, percent: Math.round((count30 / 30) * 100), marks: marks, today: today };
+        }
+
+        function renderStats() {
+          if (!state.habits.length) {
+            viewStats.innerHTML =
+              '<div class="card empty"><h2>Статистики пока нет</h2><p>Добавьте привычку на вкладке «Дни», отмечайте дни — и здесь появится прогресс.</p></div>';
+            return;
+          }
+          var html = "";
+          state.habits.forEach(function (habit) {
+            var color = PALETTE[habit.color];
+            var s = computeStats(habit.id);
+            var bars = "";
+            for (var i = 29; i >= 0; i--) {
+              var date = addDays(s.today, -i);
+              var done = !!s.marks[keyOf(date)];
+              bars +=
+                '<i class="' + (done ? "done" : "") + '" title="' + keyOf(date) + (done ? " — выполнено" : "") + '"></i>';
+            }
+            html +=
+              '<article class="card stat-card" style="--base:' + color.base + ";--soft:" + color.soft + '">' +
+              '<div class="hcard-top"><span class="badge">' + iconSvg(habit.icon) + "</span><div><h2>" + esc(habit.name) + "</h2>" +
+              '<p>' + (s.streak > 0 ? "Серия идёт прямо сейчас" : "Отметьте сегодня, чтобы начать серию") + "</p></div></div>" +
+              '<div class="stat-row">' +
+              '<div class="stat-box streak"><b>' + s.streak + "</b><span>" + plural(s.streak, ["день подряд", "дня подряд", "дней подряд"]) + "</span></div>" +
+              '<div class="stat-box"><b>' + s.count7 + "/7</b><span>за 7 дней</span></div>" +
+              '<div class="stat-box"><b>' + s.count30 + "/30</b><span>за 30 дней</span></div>" +
+              "</div>" +
+              '<div class="progress" role="img" aria-label="Выполнение за 30 дней: ' + s.percent + '%"><i style="width:' + s.percent + '%"></i></div>' +
+              '<div class="pct-line"><span>Выполнение за 30 дней</span><b>' + s.percent + "%</b></div>" +
+              '<div class="chart" role="img" aria-label="График выполнения по дням за 30 дней">' + bars + "</div>" +
+              '<div class="chart-axis"><span>30 дней назад</span><span>сегодня</span></div>' +
+              "</article>";
+          });
+          viewStats.innerHTML = html;
+        }
+
+        /* ---------------- actions ---------------- */
+        function toggleMark(habitId, dateKey) {
+          if (!state.habits.some(function (h) { return h.id === habitId; })) return;
+          var marks = state.marks[habitId] || (state.marks[habitId] = {});
+          if (marks[dateKey]) delete marks[dateKey];
+          else marks[dateKey] = true;
+          if (!Object.keys(marks).length) delete state.marks[habitId];
+          gridScrollLeft = gridScroll.scrollLeft;
+          saveState();
+          render();
+        }
+
+        /* ---------------- sheet ---------------- */
+        var sheetMode = "add";
+        var editingId = null;
+        var pickedColor = "rose";
+        var pickedIcon = "heart";
+
+        function drawPickers() {
+          swatches.innerHTML = Object.keys(PALETTE)
+            .map(function (key) {
+              var color = PALETTE[key];
+              return (
+                '<button type="button" class="swatch" role="radio" aria-checked="' + (key === pickedColor) + '"' +
+                ' aria-label="' + esc(color.name) + '" data-color="' + key + '" style="--base:' + color.base + '"><span></span></button>'
+              );
+            })
+            .join("");
+          iconPicker.innerHTML = Object.keys(ICONS)
+            .map(function (key) {
+              return (
+                '<button type="button" class="ic-btn" role="radio" aria-checked="' + (key === pickedIcon) + '"' +
+                ' aria-label="' + esc(ICON_LABELS[key] || key) + '" data-icon="' + key + '">' + iconSvg(key) + "</button>"
+              );
+            })
+            .join("");
+        }
+
+        function openSheet(mode, id) {
+          sheetMode = mode;
+          editingId = id || null;
+          nameError.hidden = true;
+          nameInput.removeAttribute("aria-invalid");
+          if (mode === "edit") {
+            var habit = state.habits.find(function (h) { return h.id === id; });
+            if (!habit) return;
+            pickedColor = habit.color;
+            pickedIcon = habit.icon;
+            nameInput.value = habit.name;
+            sheetTitle.textContent = "Изменить привычку";
+            sheetDelete.hidden = false;
+          } else {
+            pickedColor = "rose";
+            pickedIcon = "heart";
+            nameInput.value = "";
+            sheetTitle.textContent = "Новая привычка";
+            sheetDelete.hidden = true;
+          }
+          drawPickers();
+          sheetOverlay.hidden = false;
+          document.body.classList.add("modal-open");
+          setTimeout(function () { nameInput.focus(); }, 30);
+        }
+
+        function closeSheet() {
+          sheetOverlay.hidden = true;
+          editingId = null;
+          if (confirmOverlay.hidden) document.body.classList.remove("modal-open");
+        }
+
+        function saveSheet() {
+          var name = nameInput.value.trim().replace(/\s+/g, " ");
+          if (!name) {
+            nameError.hidden = false;
+            nameInput.setAttribute("aria-invalid", "true");
+            nameInput.focus();
+            return;
+          }
+          nameError.hidden = true;
+          nameInput.removeAttribute("aria-invalid");
+          if (sheetMode === "edit") {
+            var habit = state.habits.find(function (h) { return h.id === editingId; });
+            if (habit) {
+              habit.name = name.slice(0, 40);
+              habit.color = pickedColor;
+              habit.icon = pickedIcon;
+            }
+          } else {
+            var newId = "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+            state.habits.push({ id: newId, name: name.slice(0, 40), color: pickedColor, icon: pickedIcon });
+          }
+          saveState();
+          closeSheet();
+          render();
+        }
+
+        /* ---------------- confirm ---------------- */
+        function openConfirm(options) {
+          confirmTitle.textContent = options.title;
+          confirmText.textContent = options.text;
+          confirmYes.textContent = options.yes || "Удалить";
+          confirmCallback = options.onYes || null;
+          confirmOverlay.hidden = false;
+          document.body.classList.add("modal-open");
+          setTimeout(function () { confirmNo.focus(); }, 30);
+        }
+
+        function closeConfirm() {
+          confirmOverlay.hidden = true;
+          confirmCallback = null;
+          if (sheetOverlay.hidden) document.body.classList.remove("modal-open");
+        }
+
+        /* ---------------- events ---------------- */
+        seg.addEventListener("click", function (event) {
+          var button = event.target.closest("button[data-period]");
+          if (!button) return;
+          period = Number(button.getAttribute("data-period"));
+          gridScrollLeft = 0;
+          scrollToEnd = period > 5;
+          render();
+        });
+
+        daysGrid.addEventListener("click", function (event) {
+          var cell = event.target.closest(".cell");
+          if (cell) {
+            toggleMark(cell.getAttribute("data-habit"), cell.getAttribute("data-date"));
+            return;
+          }
+          var label = event.target.closest("[data-edit]");
+          if (label) openSheet("edit", label.getAttribute("data-edit"));
+        });
+
+        daysEmpty.addEventListener("click", function (event) {
+          if (event.target.closest('[data-action="add-habit"]')) openSheet("add");
+        });
+
+        viewHistory.addEventListener("click", function (event) {
+          var button = event.target.closest("[data-mark-today]");
+          if (!button) return;
+          toggleMark(button.getAttribute("data-mark-today"), keyOf(startOfToday()));
+        });
+
+        tabbar.addEventListener("click", function (event) {
+          var button = event.target.closest("button[data-tab]");
+          if (!button) return;
+          var next = button.getAttribute("data-tab");
+          if (next === view) return;
+          view = next;
+          render();
+          window.scrollTo(0, 0);
+        });
+
+        addBtn.addEventListener("click", function () {
+          openSheet("add");
+        });
+
+        themeBtn.addEventListener("click", function () {
+          state.theme = state.theme === "dark" ? "light" : "dark";
+          saveState();
+          applyTheme();
+        });
+
+        resetBtn.addEventListener("click", function () {
+          openConfirm({
+            title: "Сбросить все данные?",
+            text: "Привычки вернутся к стандартным четырём, а все отметки будут удалены.",
+            yes: "Сбросить",
+            onYes: function () {
+              var theme = state.theme;
+              state = defaultState();
+              state.theme = theme;
+              gridScrollLeft = 0;
+              saveState();
+              render();
+            }
+          });
+        });
+
+        swatches.addEventListener("click", function (event) {
+          var button = event.target.closest("[data-color]");
+          if (!button) return;
+          pickedColor = button.getAttribute("data-color");
+          drawPickers();
+        });
+
+        iconPicker.addEventListener("click", function (event) {
+          var button = event.target.closest("[data-icon]");
+          if (!button) return;
+          pickedIcon = button.getAttribute("data-icon");
+          drawPickers();
+        });
+
+        sheetClose.addEventListener("click", closeSheet);
+        sheetCancel.addEventListener("click", closeSheet);
+        sheetSave.addEventListener("click", saveSheet);
+        nameInput.addEventListener("input", function () {
+          if (nameInput.value.trim()) {
+            nameError.hidden = true;
+            nameInput.removeAttribute("aria-invalid");
+          }
+        });
+        nameInput.addEventListener("keydown", function (event) {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            saveSheet();
+          }
+        });
+
+        sheetDelete.addEventListener("click", function () {
+          var habit = state.habits.find(function (h) { return h.id === editingId; });
+          if (!habit) return;
+          openConfirm({
+            title: "Удалить привычку?",
+            text: "«" + habit.name + "» и все её отметки исчезнут. Это нельзя отменить.",
+            yes: "Удалить",
+            onYes: function () {
+              state.habits = state.habits.filter(function (h) { return h.id !== habit.id; });
+              delete state.marks[habit.id];
+              saveState();
+              closeSheet();
+              render();
+            }
+          });
+        });
+
+        confirmNo.addEventListener("click", closeConfirm);
+        confirmYes.addEventListener("click", function () {
+          var callback = confirmCallback;
+          closeConfirm();
+          if (callback) callback();
+        });
+
+        sheetOverlay.addEventListener("click", function (event) {
+          if (event.target === sheetOverlay) closeSheet();
+        });
+        confirmOverlay.addEventListener("click", function (event) {
+          if (event.target === confirmOverlay) closeConfirm();
+        });
+
+        document.addEventListener("keydown", function (event) {
+          if (event.key !== "Escape") return;
+          if (!confirmOverlay.hidden) closeConfirm();
+          else if (!sheetOverlay.hidden) closeSheet();
+        });
+
+        /* ---------------- start ---------------- */
+        applyTheme();
+        render();
+      })();
+    </script>
+  </body>
+</html>
